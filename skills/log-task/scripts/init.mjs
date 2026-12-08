@@ -18,7 +18,11 @@ try {
   const dataDir = resolveDataDir({ skillDir });
   const actions = initSetup({ dataDir, assetsDir: path.join(skillDir, 'assets'), email });
   for (const { file, status } of actions) console.log(`${status.padEnd(7)} ${file}`);
-  console.log(`\nNext: edit projects.json for your projects, then run: node "${path.join(skillDir, 'scripts', 'doctor.mjs')}"`);
+  const doctorPath = path.join(skillDir, 'scripts', 'doctor.mjs');
+  const quotedDoctorPath = process.platform === 'win32'
+    ? doctorPath.replace(/['‘’]/g, (quote) => quote.repeat(2))
+    : doctorPath.replaceAll("'", "'\\''");
+  console.log(`\nNext: edit projects.json for your projects, then run: node '${quotedDoctorPath}'`);
   if (email) console.log(`gitEmails placeholder replaced with ${email}`);
 } catch (err) {
   if (!(err instanceof UsageError)) throw err;

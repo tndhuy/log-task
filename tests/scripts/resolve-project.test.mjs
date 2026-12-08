@@ -38,7 +38,7 @@ test('resolve prints the group targets as JSON', () => {
   assert.deepEqual(out.targets.map((t) => t.name), ['api', 'web']);
 });
 
-test('Lark preview passes fixture fields as one JSON argument to a local stub', (t) => {
+test('Node passes fields built from resolved Lark parameters as one JSON argument', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'log task lark-'));
   t.after(() => rmSync(root, { recursive: true }));
   const configPath = join(root, 'projects.json');

@@ -49,6 +49,14 @@ test('Windows recognizes duplicate owners across case and separator differences'
   assert.throws(() => assertSingleOwner(config, win32), ConfigError);
 });
 
+test('Windows rejects a child outside its group before resolving storage paths', () => {
+  const group = 'C:/Work/Group';
+  const config = {
+    [group]: { type: 'group', platform: 'manual', children: { '../peer': { params: { project: 'Peer' } } } },
+  };
+  assert.throws(() => resolve(config, group, { dataDir, pathApi: win32 }), /Child "\.\.\/peer" must be inside/);
+});
+
 test('standalone entry keeps the skill-dir ledger', () => {
   const r = resolveProject(config(), '/w/solo/src', { dataDir });
   assert.equal(r.mode, 'standalone');

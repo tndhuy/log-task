@@ -58,6 +58,7 @@ Run `/log-task` in Claude Code. The Windows scope covers local drives, manual lo
 `init.mjs` creates starter files and prints their location. It preserves files already present. The usual location is `~/.config/log-task`. To use another directory, set `LOG_TASK_HOME` to an absolute path before running `init` or launching the agent.
 
 In `projects.json`, use an absolute path as the key for each project. If `doctor` cannot match the project, check the path it reports against the key. For a folder that contains multiple repos, use a `"type": "group"` entry with a `children` map. Start from the [example configuration](skills/log-task/assets/projects.json.example).
+On Windows, each child must resolve to a path inside its group folder.
 
 - **Manual** needs only the project path, platform, and commit email addresses.
 - **Lark** needs `lark-cli` on PATH and the Base token, table ID, and title prefix in project `params`.
@@ -72,7 +73,8 @@ Set `EOFFICE_BASE_URL` to the target origin. Supply an integration token with `E
 On Windows, supply credentials before launching Claude Code. For manual entry in PowerShell, use masked input.
 
 ```powershell
-$env:EOFFICE_SESSION_COOKIE = Read-Host 'eOffice session cookie' -MaskInput
+$secureCookie = Read-Host 'eOffice session cookie' -AsSecureString
+$env:EOFFICE_SESSION_COOKIE = [System.Net.NetworkCredential]::new('', $secureCookie).Password
 ```
 
 Use `EOFFICE_ACCESS_TOKEN` in place of `EOFFICE_SESSION_COOKIE` for a token. With only a cookie, use `create --via session` for flat tasks with progress reports. See the [eOffice guide](skills/log-task/references/eoffice-api.md) for operations that require a token, online diagnostics, and environment overrides.

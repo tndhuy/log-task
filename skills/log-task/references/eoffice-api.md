@@ -3,6 +3,8 @@
 Set `EOFFICE_BASE_URL` to the target origin. The integration API uses
 `EOFFICE_ACCESS_TOKEN`. Supply `EOFFICE_SESSION_COOKIE` through the process
 environment for session-based reads and writes, including progress reports.
+Keep the cookie in the process environment for that run. The agent must never
+persist the cookie or read an env file containing credentials.
 On macOS and Linux, `--session-from brave|chrome` can also read the signed-in
 browser profile (macOS asks for Keychain access). On Windows, use the supplied
 environment cookie for session commands and omit `--session-from`.

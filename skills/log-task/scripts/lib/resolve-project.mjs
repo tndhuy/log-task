@@ -32,7 +32,13 @@ export function assertSingleOwner(config, pathApi = path) {
   const owners = new Map();
   for (const [key, entry] of Object.entries(config)) {
     const paths = entry.type === 'group'
-      ? Object.keys(entry.children ?? {}).map((name) => pathApi.resolve(key, name))
+      ? Object.keys(entry.children ?? {}).map((name) => {
+          const child = pathApi.resolve(key, name);
+          if (pathApi.sep === '\\' && !isInside(key, child, pathApi)) {
+            throw new ConfigError(`Child "${name}" must be inside ${key}`);
+          }
+          return child;
+        })
       : [key];
     for (const p of paths) {
       const identity = pathApi.sep === '\\' ? pathApi.resolve(p).toLowerCase() : p;

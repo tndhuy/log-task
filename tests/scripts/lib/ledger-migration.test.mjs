@@ -32,6 +32,8 @@ test('Windows group migration uses the standalone key and retains nested child d
   assert.equal(resolved.mode, 'child-run');
   assert.equal(resolved.targets[0].ledgerPath, to);
   assert.equal(resolved.targets[0].statePath, win32.join(group, '.log-task', 'state', 'services', 'api.json'));
+  const available = plan(resolved, { dataDir, pathApi: win32, exists: existsIn([from]) });
+  assert.deepEqual(available, { moves: [{ from, to, conflict: false }], legacyRoot: null });
   const migration = plan(resolved, { dataDir, pathApi: win32, exists: existsIn([from, to]) });
   assert.deepEqual(migration, { moves: [{ from, to, conflict: true }], legacyRoot: null });
 });
