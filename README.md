@@ -73,6 +73,7 @@ Set `EOFFICE_BASE_URL` to the target origin. Supply an integration token with `E
 For manual credential entry on Windows, launch Claude Code from this PowerShell block.
 
 ```powershell
+$env:CLAUDE_CODE_USE_POWERSHELL_TOOL = '1'
 $env:EOFFICE_SESSION_COOKIE = [System.Net.NetworkCredential]::new('', (Read-Host 'eOffice session cookie' -AsSecureString)).Password
 try {
     claude
@@ -81,7 +82,7 @@ try {
 }
 ```
 
-For a token, replace both uses of `EOFFICE_SESSION_COOKIE` with `EOFFICE_ACCESS_TOKEN`. With only a cookie, use `create --via session` for flat tasks with progress reports when the signed-in user is an assignee. See the [eOffice guide](skills/log-task/references/eoffice-api.md) for operations that require a token, online diagnostics, and environment overrides.
+For a token, replace both uses of `EOFFICE_SESSION_COOKIE` with `EOFFICE_ACCESS_TOKEN` and change the prompt to `'eOffice access token'`. With only a cookie, use `create --via session` for flat tasks with progress reports when the signed-in user is an assignee. See the [eOffice guide](skills/log-task/references/eoffice-api.md) for operations that require a token, online diagnostics, and environment overrides.
 
 Review the eOffice dry run before applying. Writes to hosts outside the UAT allowlist require explicit production authorization for that run.
 

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -50,4 +51,17 @@ test('formats the doctor command with literal shell metacharacters in the skill 
   assert.equal(formatDoctorCommand(windows, 'win32'), "node 'C:\\Dự án O''Brien $cash `docs`\\scripts\\doctor.mjs'");
   const posix = "/Dự án O'Brien $cash `docs`/scripts/doctor.mjs";
   assert.equal(formatDoctorCommand(posix, 'darwin'), "node '/Dự án O'\\''Brien $cash `docs`/scripts/doctor.mjs'");
+});
+
+test('the init CLI prints the doctor command for the installed skill directory', (t) => {
+  const dataDir = tmp();
+  t.after(() => fs.rmSync(path.dirname(dataDir), { recursive: true, force: true }));
+  const script = fs.realpathSync(path.join(assetsDir, '..', 'scripts', 'init.mjs'));
+  const result = spawnSync(process.execPath, [script, '--email', 'dev@example.com'], {
+    env: { ...process.env, LOG_TASK_HOME: dataDir },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const command = formatDoctorCommand(path.join(path.dirname(script), 'doctor.mjs'));
+  assert.ok(result.stdout.split(/\r?\n/).some((line) => line.startsWith('Next: ') && line.endsWith(command)), result.stdout);
 });
