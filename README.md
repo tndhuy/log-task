@@ -70,14 +70,18 @@ Update the skill with `npx skills update log-task`. Keep your configuration in t
 
 Set `EOFFICE_BASE_URL` to the target origin. Supply an integration token with `EOFFICE_ACCESS_TOKEN` or pass `EOFFICE_SESSION_COOKIE` through the process environment. Use [`eoffice.env`](skills/log-task/assets/env.example) for persistent settings. Exported shell values take precedence over the file. On macOS and Linux, `--session-from brave|chrome` can also use a signed-in browser profile.
 
-On Windows, supply credentials before launching Claude Code. For manual entry in PowerShell, use masked input.
+For manual credential entry on Windows, launch Claude Code from this PowerShell block.
 
 ```powershell
-$secureCookie = Read-Host 'eOffice session cookie' -AsSecureString
-$env:EOFFICE_SESSION_COOKIE = [System.Net.NetworkCredential]::new('', $secureCookie).Password
+$env:EOFFICE_SESSION_COOKIE = [System.Net.NetworkCredential]::new('', (Read-Host 'eOffice session cookie' -AsSecureString)).Password
+try {
+    claude
+} finally {
+    $env:EOFFICE_SESSION_COOKIE = $null
+}
 ```
 
-Use `EOFFICE_ACCESS_TOKEN` in place of `EOFFICE_SESSION_COOKIE` for a token. With only a cookie, use `create --via session` for flat tasks with progress reports. See the [eOffice guide](skills/log-task/references/eoffice-api.md) for operations that require a token, online diagnostics, and environment overrides.
+For a token, replace both uses of `EOFFICE_SESSION_COOKIE` with `EOFFICE_ACCESS_TOKEN`. With only a cookie, use `create --via session` for flat tasks with progress reports when the signed-in user is an assignee. See the [eOffice guide](skills/log-task/references/eoffice-api.md) for operations that require a token, online diagnostics, and environment overrides.
 
 Review the eOffice dry run before applying. Writes to hosts outside the UAT allowlist require explicit production authorization for that run.
 

@@ -1,11 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initSetup } from '../../../skills/log-task/scripts/lib/init.mjs';
+import { formatDoctorCommand, initSetup } from '../../../skills/log-task/scripts/lib/init.mjs';
 
 const assetsDir = fileURLToPath(new URL('../../../skills/log-task/assets', import.meta.url));
 const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lt-init-')), 'data');
@@ -46,18 +45,9 @@ test('the generated env file offers the task link template as a commented exampl
   assert.match(fs.readFileSync(path.join(dataDir, 'eoffice.env'), 'utf8'), /^# EOFFICE_TASK_URL_TEMPLATE=\{origin\}\/work-normal-normal\/view\?ID=\{id\}$/m);
 });
 
-test('init prints a quoted doctor command for a skill directory with shell metacharacters', (t) => {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'lt-init-command-')));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const folder = "Dự án O'Brien $cash `docs`";
-  const skill = path.join(root, folder);
-  fs.cpSync(path.dirname(assetsDir), skill, { recursive: true });
-  const result = spawnSync(process.execPath, [path.join(skill, 'scripts', 'init.mjs'), '--email', 'dev@example.com'], {
-    env: { ...process.env, LOG_TASK_HOME: path.join(root, 'data') },
-    encoding: 'utf8',
-  });
-  assert.equal(result.status, 0, result.stderr);
-  const escapedFolder = process.platform === 'win32' ? "O''Brien" : "O'\\''Brien";
-  const doctor = path.join(root, folder.replace("O'Brien", escapedFolder), 'scripts', 'doctor.mjs');
-  assert.ok(result.stdout.split(/\r?\n/).some((line) => line.endsWith(`node '${doctor}'`)), result.stdout);
+test('formats the doctor command with literal shell metacharacters in the skill directory', () => {
+  const windows = "C:\\Dự án O'Brien $cash `docs`\\scripts\\doctor.mjs";
+  assert.equal(formatDoctorCommand(windows, 'win32'), "node 'C:\\Dự án O''Brien $cash `docs`\\scripts\\doctor.mjs'");
+  const posix = "/Dự án O'Brien $cash `docs`/scripts/doctor.mjs";
+  assert.equal(formatDoctorCommand(posix, 'darwin'), "node '/Dự án O'\\''Brien $cash `docs`/scripts/doctor.mjs'");
 });
