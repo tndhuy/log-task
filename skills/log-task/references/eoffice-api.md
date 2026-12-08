@@ -1,11 +1,11 @@
 # eoffice-api platform
 
-Creates tasks through the `work-normal-normal` API. Credentials come only from
-`EOFFICE_BASE_URL` and `EOFFICE_ACCESS_TOKEN`; the agent never reads `.env`.
-Optional session cookie enables the progress-report record: either `EOFFICE_SESSION_COOKIE`
-(passed inline, never stored) or `--session-from brave|chrome` on `create --apply`, which reads
-the eOffice host's cookies from the browser profile in memory (macOS asks for Keychain
-access; sign in to eOffice in that browser first). It enables the progress-report record, which the integration API cannot create.
+Set `EOFFICE_BASE_URL` to the target origin. The integration API uses
+`EOFFICE_ACCESS_TOKEN`. Supply `EOFFICE_SESSION_COOKIE` through the process
+environment for session-based reads and writes, including progress reports.
+On macOS and Linux, `--session-from brave|chrome` can also read the signed-in
+browser profile (macOS asks for Keychain access). On Windows, use the supplied
+environment cookie for session commands and omit `--session-from`.
 
 ## Verified write flow (UAT)
 

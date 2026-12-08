@@ -13,9 +13,12 @@ to be in a hurry.
 
 Run the script by absolute path from the user's own working directory
 (`<skill-dir>` is the directory containing this SKILL.md). Do not `cd` into the
-skill directory first; the script locates its skill directory itself:
+skill directory first. The script defaults to the current working directory:
 
-    node <skill-dir>/scripts/resolve-project.mjs resolve --cwd "$(pwd)"
+    node "<skill-dir>/scripts/resolve-project.mjs" resolve
+
+On Windows use PowerShell 7. Quote the absolute script path in every `node`
+invocation. In config examples, use a local drive path such as `C:/Work/My Repo`.
 
 On exit code 2, show the stderr message and stop. If it says no project is
 configured, or that `projects.json` was not found, show the user this template
@@ -53,13 +56,17 @@ once for the whole group (see "Group runs" below).
 
 If `mode` is `group-run` or `child-run`, first run:
 
-    node <skill-dir>/scripts/resolve-project.mjs migration-plan --cwd "$(pwd)"
+    node "<skill-dir>/scripts/resolve-project.mjs" migration-plan
 
 (again by absolute path, without `cd` into the skill directory)
 
 If `moves` is non-empty or `legacyRoot` is set, show the list and wait for
 approval. Then, for each approved move whose `conflict` is `false`, run
-`mv -n <from> <to>` after `mkdir -p` of the destination's directory. A move
+`mv -n <from> <to>` after `mkdir -p` of the destination's directory on macOS or
+Linux. In PowerShell, create the directory with
+`[IO.Directory]::CreateDirectory((Split-Path -Parent $to))` and move with
+`[IO.File]::Move($from, $to)`, which fails if the destination already exists.
+A move
 with `conflict: true` is never executed; stop and ask. If the user declines a
 planned move, stop: a run must not start from an empty ledger for a child whose
 old ledger exists. A `legacyRoot` ledger
@@ -96,6 +103,9 @@ after the git call:
       --committer="<email>" --date=iso-strict \
       --pretty=format:'%H|%ad|%cd|%an|%s'
 
+In PowerShell, put each `git log` invocation on one line and omit the trailing
+backslashes.
+
 Union the two passes by commit hash (dedupe), then, from that combined set,
 keep ONLY commits where the author date (`%ad`) OR the committer date
 (`%cd`) falls within the REAL requested window
@@ -112,12 +122,18 @@ pick case in either direction.
 
   Then filter the results to the window by comparing each entry's
   `.timestamp` (epoch milliseconds) against the window's start/end.
+  In PowerShell, read the file with `Get-Content -LiteralPath`, parse each line
+  with `ConvertFrom-Json` and filter by the project path and timestamp. Windows
+  paths may use either separator and differ in case, so compare normalized
+  absolute paths on Windows.
 
 **Checkpoint / daily notes**, if present:
 
     ls <target path>/.remember/today-*.done.md <target path>/.checkpoint/*.md 2>/dev/null
 
   Read whichever of these fall inside the window.
+  In PowerShell, use `Get-ChildItem -LiteralPath` on each existing directory
+  with `-Filter 'today-*.done.md'` or `-Filter '*.md'`, respectively.
 
 ## Step 4: Normalize and dedupe
 
@@ -136,6 +152,11 @@ commit hashes, sorted and comma-joined (not just the oldest/newest -- a
 squashed or partially cherry-picked evidence set should still match):
 
     echo -n "<target-path>|<normalized-task-name>|<sorted-comma-joined-commit-hashes>" | shasum -a 1 | cut -d' ' -f1
+
+In PowerShell, put the same three values in variables and use Node to hash the
+same UTF-8 string without a trailing newline:
+
+    node -e "console.log(require('node:crypto').createHash('sha1').update(process.argv[1]).digest('hex'))" "${targetPath}|${normalizedTaskName}|${commitHashes}"
 
 For a standalone project the target path equals the config key, so existing
 fingerprints are unchanged.
@@ -183,6 +204,12 @@ computed in Step 4 and an `evidenceCommits` array of every backing commit
 hash (needed for Step 4's commit-anchored dedup check on future runs), then
 write the file back.
 
+Create the parent directory of the resolved ledger path before the first
+write. Write new ledger JSON as UTF-8 and replace it via a temporary file in
+the same directory. In PowerShell 7, use `Set-Content -LiteralPath ... -Encoding
+utf8NoBOM` for temporary JSON and `[IO.File]::Move($temp, $ledger, $true)` for
+the replacement.
+
 End the run with a report that lists each task with its `link` (when the platform
 returns one). A ledger entry keeps `externalId` only; links are derived at display
 time. When a created task is later removed, keep its entry and set `deletedAt` (plus
@@ -218,3 +245,5 @@ parts of Steps 5-7 with `references/eoffice-api.md` ("Draft format" and
 gates) is unchanged. Never read the env file (`<data-dir>/eoffice.env`); the scripts load it themselves.
 Run `node <skill-dir>/scripts/doctor.mjs` to check Node, git, the config and the
 variables (names only). A token is never printed or stored.
+On Windows use credentials already supplied in the process environment
+(`EOFFICE_ACCESS_TOKEN` or `EOFFICE_SESSION_COOKIE`).

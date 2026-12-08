@@ -16,7 +16,9 @@ test('creates the config and env files with the email filled in', () => {
   const config = fs.readFileSync(path.join(dataDir, 'projects.json'), 'utf8');
   assert.ok(config.includes('dev@corp.vn'));
   assert.ok(!config.includes('you@example.com'));
-  assert.equal(fs.statSync(path.join(dataDir, 'eoffice.env')).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(path.join(dataDir, 'eoffice.env')).mode & 0o777, 0o600);
+  }
   assert.ok(JSON.parse(config));
 });
 
