@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UsageError, flag } from './lib/cli-args.mjs';
 import { resolveDataDir } from './lib/data-dir.mjs';
-import { initSetup } from './lib/init.mjs';
+import { formatDoctorCommand, initSetup } from './lib/init.mjs';
 
 const skillDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -18,7 +18,8 @@ try {
   const dataDir = resolveDataDir({ skillDir });
   const actions = initSetup({ dataDir, assetsDir: path.join(skillDir, 'assets'), email });
   for (const { file, status } of actions) console.log(`${status.padEnd(7)} ${file}`);
-  console.log(`\nNext: edit projects.json for your projects, then run: node ${path.join(skillDir, 'scripts/doctor.mjs')}`);
+  const doctorPath = path.join(skillDir, 'scripts', 'doctor.mjs');
+  console.log(`\nNext: edit projects.json for your projects, then run: ${formatDoctorCommand(doctorPath)}`);
   if (email) console.log(`gitEmails placeholder replaced with ${email}`);
 } catch (err) {
   if (!(err instanceof UsageError)) throw err;

@@ -4,6 +4,13 @@ import { DEFAULT_ENV_FILE } from './env-file.mjs';
 
 const PLACEHOLDER_EMAIL = 'you@example.com';
 
+export function formatDoctorCommand(doctorPath, platform = process.platform) {
+  const quotedPath = platform === 'win32'
+    ? doctorPath.replace(/['‘’]/g, (quote) => quote.repeat(2))
+    : doctorPath.replaceAll("'", "'\\''");
+  return `node '${quotedPath}'`;
+}
+
 // Existing files are never overwritten: the data directory belongs to the user.
 export function initSetup({ dataDir, assetsDir, email }) {
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });

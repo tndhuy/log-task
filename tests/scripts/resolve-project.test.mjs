@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ function workspace({ gitChildren = ['api', 'web'], mkChildren = ['api', 'web'] }
 }
 
 function run(args) {
-  return spawnSync('node', [cli, ...args], { encoding: 'utf8' });
+  return spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 }
 
 test('resolve prints the group targets as JSON', () => {
@@ -36,6 +36,35 @@ test('resolve prints the group targets as JSON', () => {
   const out = JSON.parse(r.stdout);
   assert.equal(out.mode, 'group-run');
   assert.deepEqual(out.targets.map((t) => t.name), ['api', 'web']);
+});
+
+test('Node passes fields built from resolved Lark parameters as one JSON argument', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'log task lark-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  const configPath = join(root, 'projects.json');
+  writeFileSync(configPath, JSON.stringify({
+    [root]: {
+      platform: 'lark',
+      params: { baseToken: 'fake-base', tableId: 'fake-table', prefix: '[Fixture]' },
+    },
+  }));
+  const resolved = run(['resolve', '--cwd', root, '--config', configPath]);
+  assert.equal(resolved.status, 0, resolved.stderr);
+  const { baseToken, tableId, prefix } = JSON.parse(resolved.stdout).targets[0].params;
+  const fields = { Title: `${prefix} Kiểm tra "báo cáo"`, Notes: 'one & two' };
+  const stub = join(root, 'lark-cli.cjs');
+  writeFileSync(stub, 'process.stdout.write(JSON.stringify(process.argv.slice(2)));');
+  const result = spawnSync(process.execPath, [
+    stub, 'base', '+record-upsert', '--base-token', baseToken, '--table-id', tableId,
+    '--json', JSON.stringify(fields), '--dry-run',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const args = JSON.parse(result.stdout);
+  assert.deepEqual(args.slice(0, 7), [
+    'base', '+record-upsert', '--base-token', 'fake-base', '--table-id', 'fake-table', '--json',
+  ]);
+  assert.deepEqual(JSON.parse(args[7]), fields);
+  assert.deepEqual(args.slice(8), ['--dry-run']);
 });
 
 test('resolve exits 2 and names a child directory that is missing', () => {

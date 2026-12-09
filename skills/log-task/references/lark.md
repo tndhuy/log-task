@@ -26,6 +26,16 @@ document them, and cache that mapping in `params.fieldMap` for next time).
    for each task (or `+record-batch-create --dry-run` if the CLI supports
    batching multiple tasks in one call -- check
    `lark-cli base +record-batch-create --help` first).
+   For the PowerShell fixture, use PowerShell 7.3+ with a native executable
+   stub (including `.exe` on Windows). Serialize fields to one argument and
+   check that the stub receives the JSON intact:
+
+   ```powershell
+   $json = $fields | ConvertTo-Json -Compress -Depth 20
+   & $larkCli base +record-upsert --base-token $baseToken --table-id $tableId --json $json --dry-run
+   ```
+
+   Set `$larkCli` to the stub's absolute path and use fixture-only values.
 3. Show the dry-run output to the user, get an explicit second confirmation.
 4. Re-run the same command(s) without `--dry-run`.
 5. Parse the returned record ID(s) from the command output and append each

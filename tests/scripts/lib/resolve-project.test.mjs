@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { posix, win32 } from 'node:path';
 import {
-  ledgerKey, resolveProject, assertSingleOwner, ConfigError,
+  ledgerKey, resolveProject as resolve, assertSingleOwner, ConfigError,
 } from '../../../skills/log-task/scripts/lib/resolve-project.mjs';
 
 const dataDir = '/skill';
+const resolveProject = (config, cwd, options) => resolve(config, cwd, { pathApi: posix, ...options });
 const config = () => ({
   '/w/nova': {
     type: 'group',
@@ -20,7 +22,39 @@ const config = () => ({
 });
 
 test('ledgerKey strips the leading slash and joins with dashes', () => {
-  assert.equal(ledgerKey('/Users/x/work/nova'), 'Users-x-work-nova');
+  assert.equal(ledgerKey('/Users/x/work/nova', posix), 'Users-x-work-nova');
+});
+
+test('Windows local drive projects keep the drive and use one valid ledger and state filename', () => {
+  const project = 'C:/Work Space/Dự án %';
+  const dataDir = String.raw`D:\Data`;
+  const { targets: [target] } = resolve({ [project]: { platform: 'manual' } },
+    String.raw`c:\work space\Dự án %\src`, { dataDir, pathApi: win32 });
+  const key = ledgerKey(project, win32);
+  const name = `${key}.json`;
+  assert.match(key, /^win-[0-9a-f]{64}$/);
+  assert.equal(target.path, project);
+  assert.equal(target.ledgerPath, win32.join(dataDir, 'ledger', name));
+  assert.equal(target.statePath, win32.join(dataDir, 'state', name));
+  assert.equal(ledgerKey(String.raw`c:\work space\Dự án %` + '\\', win32), key);
+  assert.notEqual(ledgerKey(project.replace('C:', 'D:'), win32), key);
+  assert.equal(ledgerKey(`C:/${'long segment/'.repeat(25)}repo`, win32).length, key.length);
+});
+
+test('Windows recognizes duplicate owners across case and separator differences', () => {
+  const config = {
+    'C:/Work': { type: 'group', children: { api: {} } },
+    'c:/work/API': { platform: 'manual' },
+  };
+  assert.throws(() => assertSingleOwner(config, win32), ConfigError);
+});
+
+test('Windows rejects a child outside its group before resolving storage paths', () => {
+  const group = 'C:/Work/Group';
+  const config = {
+    [group]: { type: 'group', platform: 'manual', children: { '../peer': { params: { project: 'Peer' } } } },
+  };
+  assert.throws(() => resolve(config, group, { dataDir, pathApi: win32 }), /Child "\.\.\/peer" must be inside/);
 });
 
 test('standalone entry keeps the skill-dir ledger', () => {

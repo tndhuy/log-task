@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planLedgerMigration } from '../../../skills/log-task/scripts/lib/ledger-migration.mjs';
-import { resolveProject } from '../../../skills/log-task/scripts/lib/resolve-project.mjs';
+import { posix, win32 } from 'node:path';
+import { planLedgerMigration as plan } from '../../../skills/log-task/scripts/lib/ledger-migration.mjs';
+import { resolveProject as resolve } from '../../../skills/log-task/scripts/lib/resolve-project.mjs';
+
+const resolveProject = (config, cwd, options) => resolve(config, cwd, { pathApi: posix, ...options });
+const planLedgerMigration = (resolved, options) => plan(resolved, { pathApi: posix, ...options });
 
 const dataDir = '/skill';
 const config = {
@@ -14,6 +18,25 @@ const config = {
   },
 };
 const existsIn = (files) => (p) => files.includes(p);
+
+test('Windows group migration uses the standalone key and retains nested child destinations', () => {
+  const group = 'C:/Work/My Group';
+  const dataDir = String.raw`D:\log-task`;
+  const child = win32.join(group, 'services', 'api');
+  const standalone = resolve({ [child]: { platform: 'manual' } }, child, { dataDir, pathApi: win32 });
+  const from = standalone.targets[0].ledgerPath;
+  const to = win32.join(group, '.log-task', 'ledger', 'services', 'api.json');
+  const resolved = resolve({
+    [group]: { type: 'group', platform: 'manual', children: { 'services/api': { params: { project: 'API' } } } },
+  }, child, { dataDir, pathApi: win32 });
+  assert.equal(resolved.mode, 'child-run');
+  assert.equal(resolved.targets[0].ledgerPath, to);
+  assert.equal(resolved.targets[0].statePath, win32.join(group, '.log-task', 'state', 'services', 'api.json'));
+  const available = plan(resolved, { dataDir, pathApi: win32, exists: existsIn([from]) });
+  assert.deepEqual(available, { moves: [{ from, to, conflict: false }], legacyRoot: null });
+  const migration = plan(resolved, { dataDir, pathApi: win32, exists: existsIn([from, to]) });
+  assert.deepEqual(migration, { moves: [{ from, to, conflict: true }], legacyRoot: null });
+});
 
 test('plans a move for each child with an old skill-dir ledger', () => {
   const resolved = resolveProject(config, '/w/nova', { dataDir });

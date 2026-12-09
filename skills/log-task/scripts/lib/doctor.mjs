@@ -54,7 +54,7 @@ function checkEnv(env) {
   checks.push(env.EOFFICE_BASE_URL ? ok('EOFFICE_BASE_URL', 'set') : fail('EOFFICE_BASE_URL', 'not set'));
   checks.push(env.EOFFICE_ACCESS_TOKEN
     ? ok('EOFFICE_ACCESS_TOKEN', 'set')
-    : warn('EOFFICE_ACCESS_TOKEN', 'not set: delete, get, parent/child tasks and --via api need it; create --via session works without'));
+    : warn('EOFFICE_ACCESS_TOKEN', 'not set: delete, parent/child tasks, --no-report and --via api need it; session-enabled commands can use EOFFICE_SESSION_COOKIE'));
   if (env.EOFFICE_BASE_URL) {
     try {
       const { host } = new URL(env.EOFFICE_BASE_URL);
